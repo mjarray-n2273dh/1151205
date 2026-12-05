@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang='zh-TW'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'>
+    <title>☀️ 每日紫外線觀測與防曬指引</title>
+    <style>
+        :root {
+            --primary-bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .uv-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+        }
+        h2 {
+            font-size: 22px;
+            font-weight: 800;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+        .selector-box {
+            margin-bottom: 24px;
+        }
+        .selector-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+        select {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 16px;
+            border-radius: 14px;
+            border: 1.5px solid #e2e8f0;
+            background-color: #f8fafc;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.2s ease;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23718096' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+            box-sizing: border-box;
+        }
+        select:focus {
+            border-color: #3182ce;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.15);
+            background-color: #fff;
+        }
+        .result-card {
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            padding: 24px 20px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: translateY(10px);
+            display: none;
+        }
+        .result-card.active {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+        .station-tag {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+            backdrop-filter: blur(4px);
+            margin-bottom: 12px;
+        }
+        .uv-number {
+            font-size: 64px;
+            font-weight: 900;
+            line-height: 1;
+            margin: 4px 0 10px 0;
+            letter-spacing: -2px;
+        }
+        .level-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+        }
+        .advice-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+        }
+        .advice-item {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 14px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .advice-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.85;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+<div class='uv-container'>
+    <h2>☀️ 紫外線防曬指引</h2>
+    <div class='subtitle'>提供即時各區觀測數據與防護提醒</div>
+
+    <div class='selector-box'>
+        <label class='selector-label' for='station-select'>請選擇觀測站</label>
+        <select id='station-select' onchange='updateUVInfo()'>
+            <option value=''>-- 點擊選擇測站 --</option>
+        </select>
+    </div>
+
+    <div id='result' class='result-card'>
+        <span class='station-tag' id='station-title'>觀測站</span>
+        <div class='uv-number' id='uv-val'>0</div>
+        <div class='level-title' id='uv-level'>安全</div>
+        
+        <div class='advice-box'>
+            <div class='advice-item'>
+                <div class='advice-title'>🚪 出門指標</div>
+                <div id='go-outside-advice'>-</div>
+            </div>
+            <div class='advice-item'>
+                <div class='advice-title'>🧴 防曬指標</div>
+                <div id='sunscreen-advice'>-</div>
+            </div>
+            <div class='advice-item'>
+                <div class='advice-title'>👒 防禦裝備</div>
+                <div id='protection-advice'>-</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const data = [{"name": "五分山", "uv": 6.0}, {"name": "南方澳", "uv": 6.0}, {"name": "嘉義", "uv": 6.0}, {"name": "基隆", "uv": 3.0}, {"name": "大武", "uv": 6.0}, {"name": "宜蘭", "uv": 6.0}, {"name": "彭佳嶼", "uv": 4.0}, {"name": "恆春", "uv": 7.0}, {"name": "成功", "uv": 6.0}, {"name": "新屋", "uv": 4.0}, {"name": "日月潭", "uv": 7.0}, {"name": "東吉島", "uv": 5.0}, {"name": "永康", "uv": 3.0}, {"name": "測站 466881", "uv": 5.0}, {"name": "測站 466900", "uv": 6.0}, {"name": "測站 467441", "uv": 5.0}, {"name": "測站 467571", "uv": 5.0}, {"name": "澎湖", "uv": 5.0}, {"name": "澎湖 (馬公)", "uv": 6.0}, {"name": "玉山", "uv": 8.0}, {"name": "田中 (彰化)", "uv": 5.0}, {"name": "竹子湖 (陽明山)", "uv": 5.0}, {"name": "臺中", "uv": 6.0}, {"name": "臺北", "uv": 5.0}, {"name": "臺南", "uv": 6.0}, {"name": "花蓮", "uv": 6.0}, {"name": "蘭嶼", "uv": 2.0}, {"name": "金門", "uv": 5.0}, {"name": "鞍部 (陽明山)", "uv": 5.0}, {"name": "馬祖", "uv": 2.0}];
+const select = document.getElementById('station-select');
+const resultCard = document.getElementById('result');
+
+// 載入觀測站選單
+data.forEach((station, index) => {
+    let opt = document.createElement('option');
+    opt.value = index;
+    opt.innerHTML = station.name + (station.uv >= 0 ? ` (指數: ${station.uv})` : ' (無資料)');
+    select.appendChild(opt);
+});
+
+function updateUVInfo() {
+    const idx = select.value;
+    if (idx === '') {
+        resultCard.classList.remove('active');
+        setTimeout(() => { resultCard.style.display = 'none'; }, 300);
+        return;
+    }
+
+    const station = data[idx];
+    const uv = station.uv;
+
+    document.getElementById('station-title').innerText = '📍 ' + station.name + ' 觀測站';
+    document.getElementById('uv-val').innerText = uv >= 0 ? uv : '無資料';
+
+    let color = 'linear-gradient(135deg, #718096, #4a5568)';
+    let level = '';
+    let goOutside = '';
+    let sunscreen = '';
+    let protection = '';
+
+    if (uv < 0) {
+        color = 'linear-gradient(135deg, #718096, #4a5568)';
+        level = '無資料';
+        goOutside = '暫無觀測數據。';
+        sunscreen = '請參考鄰近地區資料。';
+        protection = '-';
+    } else if (uv <= 2) {
+        color = 'linear-gradient(135deg, #48bb78, #38a169)';
+        level = '🟢 低量級 (0-2)';
+        goOutside = '極其安全，您可以放心享受戶外時光！';
+        sunscreen = '無需特別防曬。';
+        protection = '建議配戴太陽眼鏡。';
+    } else if (uv <= 5) {
+        color = 'linear-gradient(135deg, #ecc94b, #d69e2e)';
+        level = '🟡 中量級 (3-5)';
+        goOutside = '可在戶外活動。若烈日曝曬超過 30 分鐘，建議防護。';
+        sunscreen = '建議塗抹 SPF 15+ 以上的防曬乳。';
+        protection = '出門攜帶遮陽帽、太陽眼鏡或防曬傘。';
+    } else if (uv <= 7) {
+        color = 'linear-gradient(135deg, #ed8936, #dd6b20)';
+        level = '🟠 高量級 (6-7)';
+        goOutside = '建議儘量減少在 10:00 - 14:00 之間曝曬於烈日下。';
+        sunscreen = '必須塗抹 SPF 30+ 廣譜防曬乳，每兩小時補擦。';
+        protection = '遮陽帽、防曬薄外套、太陽眼鏡及防UV傘。';
+    } else if (uv <= 10) {
+        color = 'linear-gradient(135deg, #e53e3e, #e53e3e)';
+        level = '🔴 過量級 (8-10)';
+        goOutside = '請待在陰涼處，並盡量避免在上午 10 點至下午 2 點出門。';
+        sunscreen = '請塗抹高防護力防曬 (SPF 50+)，並搭配實體遮陽。';
+        protection = '必備寬邊帽、長袖透氣防曬衣、太陽眼鏡與陽傘。';
+    } else {
+        color = 'linear-gradient(135deg, #9f7aea, #805ad5)';
+        level = '🟣 危險級 (11+)';
+        goOutside = '非必要絕對避免出門！烈日下 15 分鐘內即可造成曬傷。';
+        sunscreen = '必須全身塗抹高效防曬，裸露肌膚減到最低。';
+        protection = '物理防曬全開！必備長袖長褲、專業防曬傘和厚邊防護帽。';
+    }
+
+    resultCard.style.display = 'block';
+    setTimeout(() => {
+        resultCard.style.background = color;
+        resultCard.classList.add('active');
+    }, 50);
+    
+    document.getElementById('uv-level').innerText = level;
+    document.getElementById('go-outside-advice').innerText = goOutside;
+    document.getElementById('sunscreen-advice').innerText = sunscreen;
+    document.getElementById('protection-advice').innerText = protection;
+}
+</script>
+</body>
+</html>
